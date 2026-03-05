@@ -1,0 +1,64 @@
+services:
+  mariadb-innodb:
+    image: mariadb:12
+    environment:
+      MARIADB_ROOT_PASSWORD: ddia-root
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "0"
+    command:
+      - --skip-log-bin
+      - --innodb-buffer-pool-size=128M
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mariadb-admin ping -h 127.0.0.1 -uroot -p$$MARIADB_ROOT_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    stop_grace_period: 10s
+
+  mariadb-myrocks:
+    build:
+      context: ./myrocks
+    environment:
+      MARIADB_ROOT_PASSWORD: ddia-root
+      MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: "0"
+    command:
+      - --skip-log-bin
+      - --default-storage-engine=rocksdb
+      - --innodb-buffer-pool-size=64M
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "mariadb-admin ping -h 127.0.0.1 -uroot -p$$MARIADB_ROOT_PASSWORD --silent",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+    stop_grace_period: 10s
+
+  benchmark:
+    build:
+      context: ./benchmark
+    environment:
+      MARIADB_ROOT_PASSWORD: ddia-root
+      PYTHONUNBUFFERED: "1"
+      RESULT_DIR: /results
+      WRITE_OPS: "100000"
+      SEED_ROWS: "1000000"
+      POINT_READ_OPS: "100000"
+      RANGE_SCAN_OPS: "9000"
+      MIXED_OPS: "100000"
+      RANGE_LIMIT: "100"
+      PROGRESS_EVERY: "10000"
+      SEED_PROGRESS_EVERY: "100000"
+    depends_on:
+      mariadb-innodb:
+        condition: service_healthy
+      mariadb-myrocks:
+        condition: service_healthy
+    volumes:
+      - ./results:/results
+    restart: "no"

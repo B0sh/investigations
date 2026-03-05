@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>B-Tree vs LSM Benchmark Viewer</title>
+    <style>
+      :root {
+        --bg: #f4f1eb;
+        --panel: #fffaf2;
+        --text: #202020;
+        --muted: #585858;
+        --line: #ded4c7;
+        --innodb: #166088;
+        --myrocks: #d17a22;
+        --win: #2a8f4a;
+        --lose: #8f3131;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "IBM Plex Sans", "Segoe UI", Tahoma, sans-serif;
+        background:
+          radial-gradient(circle at 15% 20%, #fff9ec 0, transparent 34%),
+          radial-gradient(circle at 85% 80%, #f7ede0 0, transparent 30%),
+          var(--bg);
+        color: var(--text);
+      }
+
+      .container {
+        max-width: 1080px;
+        margin: 0 auto;
+        padding: 24px;
+      }
+
+      h1 {
+        margin: 0 0 6px 0;
+        font-size: 1.8rem;
+      }
+
+      .subtitle {
+        margin: 0 0 18px 0;
+        color: var(--muted);
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 16px;
+        margin-bottom: 16px;
+      }
+
+      .controls {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        align-items: center;
+      }
+
+      button,
+      input[type="file"]::file-selector-button {
+        border: 1px solid #9f9a90;
+        background: #fff;
+        color: var(--text);
+        border-radius: 8px;
+        padding: 8px 12px;
+        font-size: 0.95rem;
+        cursor: pointer;
+      }
+
+      .status {
+        margin-top: 10px;
+        font-size: 0.95rem;
+        color: var(--muted);
+      }
+
+      .cards {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        gap: 10px;
+      }
+
+      .card {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+        background: #fffdf8;
+      }
+
+      .card .k {
+        color: var(--muted);
+        font-size: 0.82rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .card .v {
+        margin-top: 4px;
+        font-weight: 600;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.95rem;
+      }
+
+      th,
+      td {
+        padding: 8px 6px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      th {
+        font-weight: 600;
+        color: #3d3d3d;
+      }
+
+      .winner {
+        color: var(--win);
+        font-weight: 700;
+      }
+
+      .loser {
+        color: var(--lose);
+      }
+
+      .workload {
+        margin-bottom: 14px;
+      }
+
+      .workload h3 {
+        margin: 0 0 8px 0;
+        font-size: 1.05rem;
+      }
+
+      .bars {
+        display: grid;
+        gap: 6px;
+      }
+
+      .bar-row {
+        display: grid;
+        grid-template-columns: 100px 1fr 110px;
+        gap: 8px;
+        align-items: center;
+      }
+
+      .bar-track {
+        width: 100%;
+        height: 14px;
+        border-radius: 999px;
+        background: #ebe3d8;
+        overflow: hidden;
+      }
+
+      .bar {
+        height: 100%;
+      }
+
+      .innodb {
+        background: var(--innodb);
+      }
+
+      .myrocks {
+        background: var(--myrocks);
+      }
+
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>B-Tree vs LSM Benchmark Viewer</h1>
+      <p class="subtitle">Parses <span class="mono">results.json</span> from the MariaDB InnoDB vs MyRocks demo.</p>
+
+      <section class="panel">
+        <div class="controls">
+          <button id="loadDefault">Load ./results/results.json</button>
+          <input id="fileInput" type="file" accept=".json,application/json" />
+        </div>
+        <div id="status" class="status">No results loaded yet.</div>
+      </section>
+
+      <section class="panel">
+        <h2>Run Info</h2>
+        <div id="configCards" class="cards"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Workload Comparison (Ops/s)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>Workload</th>
+              <th>InnoDB</th>
+              <th>MyRocks</th>
+              <th>Winner</th>
+            </tr>
+          </thead>
+          <tbody id="comparisonBody"></tbody>
+        </table>
+      </section>
+
+      <section class="panel">
+        <h2>Throughput Bars</h2>
+        <div id="charts"></div>
+      </section>
+
+      <section class="panel">
+        <h2>Raw Records</h2>
+        <table>
+          <thead>
+            <tr>
+              <th>target</th>
+              <th>workload</th>
+              <th>ops/s</th>
+              <th>p95 ms</th>
+              <th>ops</th>
+              <th>seconds</th>
+            </tr>
+          </thead>
+          <tbody id="rawBody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <script>
+      const statusEl = document.getElementById("status");
+      const configCardsEl = document.getElementById("configCards");
+      const comparisonBodyEl = document.getElementById("comparisonBody");
+      const chartsEl = document.getElementById("charts");
+      const rawBodyEl = document.getElementById("rawBody");
+
+      function setStatus(msg, isError = false) {
+        statusEl.textContent = msg;
+        statusEl.style.color = isError ? "#8f3131" : "#585858";
+      }
+
+      function fmtNum(n, digits = 1) {
+        return Number(n).toLocaleString(undefined, { maximumFractionDigits: digits });
+      }
+
+      function groupByWorkload(records) {
+        const map = {};
+        for (const rec of records) {
+          map[rec.workload] = map[rec.workload] || {};
+          map[rec.workload][rec.target] = rec;
+        }
+        return map;
+      }
+
+      function renderCards(data) {
+        configCardsEl.innerHTML = "";
+        const cardData = [
+          ["Generated UTC", data.generated_at_utc || "n/a"],
+          ["Write Ops", data.config?.write_ops ?? "n/a"],
+          ["Seed Rows", data.config?.seed_rows ?? "n/a"],
+          ["Point Reads", data.config?.point_read_ops ?? "n/a"],
+          ["Range Scans", data.config?.range_scan_ops ?? "n/a"],
+          ["Mixed Ops", data.config?.mixed_ops ?? "n/a"],
+        ];
+
+        for (const [k, v] of cardData) {
+          const card = document.createElement("div");
+          card.className = "card";
+          const key = document.createElement("div");
+          key.className = "k";
+          key.textContent = k;
+          const val = document.createElement("div");
+          val.className = "v mono";
+          val.textContent = String(v);
+          card.appendChild(key);
+          card.appendChild(val);
+          configCardsEl.appendChild(card);
+        }
+      }
+
+      function renderComparison(records) {
+        comparisonBodyEl.innerHTML = "";
+        chartsEl.innerHTML = "";
+
+        const grouped = groupByWorkload(records);
+        const workloads = Object.keys(grouped).sort();
+
+        for (const wl of workloads) {
+          const inno = grouped[wl].innodb;
+          const rocks = grouped[wl].myrocks;
+          if (!inno || !rocks) continue;
+
+          const winnerIsInno = inno.ops_per_sec >= rocks.ops_per_sec;
+          const winnerName = winnerIsInno ? "InnoDB" : "MyRocks";
+          const ratio = winnerIsInno
+            ? inno.ops_per_sec / rocks.ops_per_sec
+            : rocks.ops_per_sec / inno.ops_per_sec;
+
+          const tr = document.createElement("tr");
+
+          const c1 = document.createElement("td");
+          c1.textContent = wl;
+          tr.appendChild(c1);
+
+          const c2 = document.createElement("td");
+          c2.textContent = fmtNum(inno.ops_per_sec, 1);
+          c2.className = winnerIsInno ? "winner" : "loser";
+          tr.appendChild(c2);
+
+          const c3 = document.createElement("td");
+          c3.textContent = fmtNum(rocks.ops_per_sec, 1);
+          c3.className = winnerIsInno ? "loser" : "winner";
+          tr.appendChild(c3);
+
+          const c4 = document.createElement("td");
+          c4.textContent = `${winnerName} (${ratio.toFixed(2)}x)`;
+          c4.className = "winner";
+          tr.appendChild(c4);
+
+          comparisonBodyEl.appendChild(tr);
+
+          const maxOps = Math.max(inno.ops_per_sec, rocks.ops_per_sec) || 1;
+          const wrap = document.createElement("div");
+          wrap.className = "workload";
+
+          const h = document.createElement("h3");
+          h.textContent = wl;
+          wrap.appendChild(h);
+
+          const bars = document.createElement("div");
+          bars.className = "bars";
+
+          function addBar(label, val, cls, p95ms) {
+            const row = document.createElement("div");
+            row.className = "bar-row";
+
+            const l = document.createElement("div");
+            l.textContent = label;
+
+            const track = document.createElement("div");
+            track.className = "bar-track";
+            const bar = document.createElement("div");
+            bar.className = `bar ${cls}`;
+            bar.style.width = `${(val / maxOps) * 100}%`;
+            track.appendChild(bar);
+
+            const r = document.createElement("div");
+            r.className = "mono";
+            r.textContent = `${fmtNum(val, 1)} ops/s, p95 ${fmtNum(p95ms, 3)} ms`;
+
+            row.appendChild(l);
+            row.appendChild(track);
+            row.appendChild(r);
+            bars.appendChild(row);
+          }
+
+          addBar("InnoDB", inno.ops_per_sec, "innodb", inno.latency_ms_p95);
+          addBar("MyRocks", rocks.ops_per_sec, "myrocks", rocks.latency_ms_p95);
+
+          wrap.appendChild(bars);
+          chartsEl.appendChild(wrap);
+        }
+      }
+
+      function renderRaw(records) {
+        rawBodyEl.innerHTML = "";
+        for (const rec of records) {
+          const tr = document.createElement("tr");
+          const values = [
+            rec.target,
+            rec.workload,
+            fmtNum(rec.ops_per_sec, 1),
+            fmtNum(rec.latency_ms_p95, 3),
+            String(rec.ops),
+            fmtNum(rec.seconds, 3),
+          ];
+          for (const val of values) {
+            const td = document.createElement("td");
+            td.textContent = val;
+            tr.appendChild(td);
+          }
+          rawBodyEl.appendChild(tr);
+        }
+      }
+
+      function render(data) {
+        if (!data || !Array.isArray(data.records)) {
+          throw new Error("Invalid JSON: expected top-level `records` array.");
+        }
+        renderCards(data);
+        renderComparison(data.records);
+        renderRaw(data.records);
+        setStatus(`Loaded ${data.records.length} records.`);
+      }
+
+      async function loadDefault() {
+        try {
+          const res = await fetch("./results/results.json", { cache: "no-store" });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          render(data);
+        } catch (err) {
+          setStatus(
+            "Could not fetch ./results/results.json. Use the file picker or serve this directory with a local HTTP server.",
+            true,
+          );
+        }
+      }
+
+      document.getElementById("loadDefault").addEventListener("click", loadDefault);
+
+      document.getElementById("fileInput").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const data = JSON.parse(text);
+          render(data);
+        } catch (err) {
+          setStatus(`Failed to parse selected file: ${err.message}`, true);
+        }
+      });
+    </script>
+  </body>
+</html>

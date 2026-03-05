@@ -1,0 +1,100 @@
+{
+  "generated_at_utc": "2026-03-05T03:30:56.245446+00:00",
+  "config": {
+    "write_ops": 100000,
+    "seed_rows": 1000000,
+    "point_read_ops": 100000,
+    "range_scan_ops": 9000,
+    "mixed_ops": 100000,
+    "range_limit": 100,
+    "batch_size": 1000
+  },
+  "records": [
+    {
+      "workload": "write_heavy_single_insert",
+      "ops": 100000,
+      "seconds": 60.99430828300001,
+      "ops_per_sec": 1639.4972385951532,
+      "latency_ms_p50": 0.5353540000214707,
+      "latency_ms_p95": 0.8894370000689378,
+      "target": "innodb",
+      "engine": "InnoDB"
+    },
+    {
+      "workload": "read_heavy_point_lookup",
+      "ops": 100000,
+      "seconds": 2.6544450149999648,
+      "ops_per_sec": 37672.65829011769,
+      "latency_ms_p50": 0.02462700012983987,
+      "latency_ms_p95": 0.030586999855586328,
+      "target": "innodb",
+      "engine": "InnoDB"
+    },
+    {
+      "workload": "range_scan_secondary_index",
+      "ops": 9000,
+      "seconds": 0.5703832070000772,
+      "ops_per_sec": 15778.865663551665,
+      "latency_ms_p50": 0.06254899994928564,
+      "latency_ms_p95": 0.07505000007768103,
+      "rows_matched": 227578,
+      "target": "innodb",
+      "engine": "InnoDB"
+    },
+    {
+      "workload": "mixed_70r_30u",
+      "ops": 100000,
+      "seconds": 21.48514233900005,
+      "ops_per_sec": 4654.379218073831,
+      "latency_ms_p50": 0.05725600021833088,
+      "latency_ms_p95": 0.6504089999452844,
+      "read_ops": 69949,
+      "update_ops": 30051,
+      "target": "innodb",
+      "engine": "InnoDB"
+    },
+    {
+      "workload": "write_heavy_single_insert",
+      "ops": 100000,
+      "seconds": 63.78899056299997,
+      "ops_per_sec": 1567.6686387008574,
+      "latency_ms_p50": 0.5704059999516176,
+      "latency_ms_p95": 0.8170859998699598,
+      "target": "myrocks",
+      "engine": "ROCKSDB"
+    },
+    {
+      "workload": "read_heavy_point_lookup",
+      "ops": 100000,
+      "seconds": 2.8408632579998994,
+      "ops_per_sec": 35200.567897240035,
+      "latency_ms_p50": 0.026542999876255635,
+      "latency_ms_p95": 0.032917999988058,
+      "target": "myrocks",
+      "engine": "ROCKSDB"
+    },
+    {
+      "workload": "range_scan_secondary_index",
+      "ops": 9000,
+      "seconds": 0.6767753250001078,
+      "ops_per_sec": 13298.357176362135,
+      "latency_ms_p50": 0.07400399999824003,
+      "latency_ms_p95": 0.09004699995784904,
+      "rows_matched": 227859,
+      "target": "myrocks",
+      "engine": "ROCKSDB"
+    },
+    {
+      "workload": "mixed_70r_30u",
+      "ops": 100000,
+      "seconds": 19.822899887999938,
+      "ops_per_sec": 5044.670586291784,
+      "latency_ms_p50": 0.03775200002564816,
+      "latency_ms_p95": 0.6006160001561511,
+      "read_ops": 70042,
+      "update_ops": 29958,
+      "target": "myrocks",
+      "engine": "ROCKSDB"
+    }
+  ]
+}
