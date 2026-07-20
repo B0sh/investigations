@@ -1,0 +1,27 @@
+=== case-1-separate-move-and-edit ===
+-- git log --follow --oneline docs/note.txt
+417c3bf edit moved note
+6abbd44 move note into docs
+90d37f3 create note
+
+-- git show --summary --find-renames HEAD~1
+6abbd44 move note into docs
+ rename note.txt => docs/note.txt (100%)
+
+=== case-2-move-and-rewrite-in-one-commit ===
+-- git log --follow --oneline archive/story.txt
+f55a9ab move story and rewrite it
+
+-- git show --summary --find-renames HEAD
+f55a9ab move story and rewrite it
+ create mode 100644 archive/story.txt
+ delete mode 100644 story.txt
+
+=== case-3-move-and-small-edit-in-one-commit ===
+-- git log --follow --oneline saved/memo.txt
+ae95c5c move memo and make a small edit
+0d8d4c5 create memo
+
+-- git show --summary --find-renames HEAD
+ae95c5c move memo and make a small edit
+ rename memo.txt => saved/memo.txt (83%)
